@@ -37,7 +37,7 @@ namespace LinkControl
         private IntPtr _hwnd;
         private DateTime _clipEcho = DateTime.MinValue;
         private string _statusError;
-        private string _savedPin;
+        private string _permPin;
         private System.Drawing.Icon _trayIcon;
 
         public MainWindow()
@@ -75,7 +75,14 @@ namespace LinkControl
 
             _store.Initialize(_hwnd);
             if (_config.ForcePro) _store.SetPro(true);
-            if (!_store.Packaged && File.Exists(DevProPath)) _store.SetPro(true);
+            if (!_store.Packaged && File.Exists(DevProPath))
+            {
+                try
+                {
+                    if (File.ReadAllText(DevProPath).Trim() == "1") _store.SetPro(true);
+                }
+                catch (Exception) { }
+            }
 
             ApplyPinForPlan();
             RefreshQr();
@@ -97,9 +104,9 @@ namespace LinkControl
 
         private void ApplyPinForPlan()
         {
-            if (_store.IsPro && IsDigits(_savedPin) && _savedPin.Length == 6)
+            if (_store.IsPro && IsDigits(_permPin) && _permPin.Length == 6)
             {
-                _pin = _savedPin;
+                _pin = _permPin;
             }
         }
 
@@ -127,7 +134,7 @@ namespace LinkControl
             if (_closing) return;
             if (rotatePin)
             {
-                _pin = _store.IsPro && IsDigits(_savedPin) && _savedPin.Length == 6 ? _savedPin : GenerateDigits(6);
+                _pin = _store.IsPro && IsDigits(_permPin) && _permPin.Length == 6 ? _permPin : GenerateDigits(6);
                 RefreshQr();
             }
 
@@ -168,10 +175,10 @@ namespace LinkControl
                 _session.Stop();
                 _session = null;
             }
-            _pin = _store.IsPro && IsDigits(_savedPin) && _savedPin.Length == 6 ? _savedPin : GenerateDigits(6);
+            _pin = _store.IsPro && IsDigits(_permPin) && _permPin.Length == 6 ? _permPin : GenerateDigits(6);
             RefreshQr();
             UpdateStatus(false);
-            StatusChip.ToolTip = null;
+            SessionInfo.Text = string.Empty;
             SoundFx.Play("tap");
         }
 
@@ -250,7 +257,7 @@ namespace LinkControl
             Dispatcher.BeginInvoke(new Action(delegate
             {
                 if (width <= 0) return;
-                StatusChip.ToolTip = string.Format("{0}: {1}   ·   {2}×{3}   ·   {4:0} FPS",
+                SessionInfo.Text = string.Format("{0}: {1}   ·   {2}×{3}   ·   {4:0} FPS",
                     I18n.T("clients"), clients, width, height, fps);
             }));
         }
@@ -299,11 +306,6 @@ namespace LinkControl
 
         private void OnTitleBarDrag(object sender, MouseButtonEventArgs e)
         {
-            if (e.ClickCount == 2)
-            {
-                WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-                return;
-            }
             if (IsInteractive(e.OriginalSource)) return;
             try { DragMove(); } catch (Exception) { }
         }
@@ -454,9 +456,14 @@ namespace LinkControl
             PlanChip.ToolTip = _store.Packaged ? null : "Dev Pro test mode";
             StoreBtn.Visibility = pro ? Visibility.Collapsed : Visibility.Visible;
             StoreBtn.Content = I18n.T("upgrade");
-            ProHint.Text = pro ? I18n.T("dropHint") : I18n.T("proHint");
-            PinEditPanel.Visibility = pro ? Visibility.Visible : Visibility.Collapsed;
-            if (PinEdit != null) PinEdit.Text = _pin;
+            ProHint.Text = I18n.T("proHint");
+            DropHint.Text = pro ? I18n.T("dropHint") : string.Empty;
+            PinModeBtn.Visibility = pro ? Visibility.Visible : Visibility.Collapsed;
+            if (!pro)
+            {
+                PinEditBox.Visibility = Visibility.Collapsed;
+                PinSaveBtn.Visibility = Visibility.Collapsed;
+            }
             if (pro) SetupTray();
         }
 
@@ -501,34 +508,54 @@ namespace LinkControl
             try { Process.Start(_config.Site.TrimEnd('/') + "/privacy.html"); } catch (Exception) { }
         }
 
-        private void OnPlanClick(object sender, MouseButtonEventArgs e)
+        private void OnPlanChipClick(object sender, MouseButtonEventArgs e)
         {
             if (_store.Packaged) return;
             bool next = !_store.IsPro;
-            try
-            {
-                if (next) File.WriteAllText(DevProPath, "1");
-                else if (File.Exists(DevProPath)) File.Delete(DevProPath);
-            }
+            try { File.WriteAllText(DevProPath, next ? "1" : "0"); }
             catch (Exception) { }
             _store.SetPro(next);
             ShowToast("Dev Pro: " + (next ? "ON" : "OFF"));
         }
 
-        private void OnSavePinClick(object sender, RoutedEventArgs e)
+        private void OnPinEditToggle(object sender, RoutedEventArgs e)
+        {
+            bool show = PinEditBox.Visibility != Visibility.Visible;
+            PinEditBox.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            PinSaveBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (show)
+            {
+                PinEditBox.Text = _permPin;
+                PinEditBox.Focus();
+            }
+        }
+
+        private void OnPinSaveClick(object sender, RoutedEventArgs e)
         {
             if (!_store.IsPro) return;
-            string digits = OnlyDigits(PinEdit.Text);
-            if (digits.Length != 6)
+
+            string digits = OnlyDigits(PinEditBox.Text);
+            if (digits.Length == 0)
+            {
+                _permPin = string.Empty;
+                _pin = GenerateDigits(6);
+            }
+            else if (digits.Length != 6)
             {
                 ShowToast("PIN: 6 digits");
                 return;
             }
-            _pin = digits;
-            _savedPin = digits;
+            else
+            {
+                _permPin = digits;
+                _pin = digits;
+            }
+
+            PinEditBox.Visibility = Visibility.Collapsed;
+            PinSaveBtn.Visibility = Visibility.Collapsed;
             SaveSettings();
             RefreshQr();
-            ShowToast("PIN saved");
+            ShowToast(_permPin.Length == 6 ? "PIN saved" : "PIN reset");
             if (_active) StartAccessAsync(false);
         }
 
@@ -754,7 +781,7 @@ namespace LinkControl
                     if (key == "lang") _lang = value;
                     else if (key == "theme") _dark = value != "light";
                     else if (key == "sound") _soundOn = value != "0";
-                    else if (key == "pin") _savedPin = value;
+                    else if (key == "pin") _permPin = value;
                 }
             }
             catch (Exception) { }
@@ -770,7 +797,7 @@ namespace LinkControl
                     "lang=" + _lang + Environment.NewLine +
                     "theme=" + (_dark ? "dark" : "light") + Environment.NewLine +
                     "sound=" + (_soundOn ? "1" : "0") + Environment.NewLine +
-                    "pin=" + _pin + Environment.NewLine);
+                    "pin=" + _permPin + Environment.NewLine);
             }
             catch (Exception) { }
         }
@@ -801,12 +828,13 @@ namespace LinkControl
         private TextBlock IdLabel;
         private TextBlock IdValue;
         private TextBlock PinLine;
-        private StackPanel PinEditPanel;
-        private TextBox PinEdit;
+        private TextBox PinEditBox;
         private Button PinSaveBtn;
+        private Button PinModeBtn;
         private TextBlock UrlText;
         private Button CopyBtn;
         private TextBlock CopyText;
+        private TextBlock SessionInfo;
         private TextBlock MouseKbText;
         private ToggleButton MouseToggle;
         private TextBlock ClipText;
@@ -814,6 +842,7 @@ namespace LinkControl
         private Button AccessBtn;
         private Border PlanChip;
         private TextBlock PlanText;
+        private TextBlock DropHint;
         private TextBlock ProHint;
         private Button StoreBtn;
         private TextBlock FooterSession;

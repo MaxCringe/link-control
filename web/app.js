@@ -225,6 +225,15 @@
     if (I18N[code]) Object.assign(I18N[code], CONNECT_ERRORS[code]);
   });
 
+  var FILE_LABELS = {
+    en: 'Send file', ru: 'Отправить файл', uk: 'Надіслати файл', es: 'Enviar archivo',
+    de: 'Datei senden', fr: 'Envoyer un fichier', pt: 'Enviar arquivo', zh: '发送文件',
+    ja: 'ファイルを送信', pl: 'Wyślij plik'
+  };
+  Object.keys(FILE_LABELS).forEach(function (code) {
+    if (I18N[code]) I18N[code].sendFile = FILE_LABELS[code];
+  });
+
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -626,6 +635,7 @@
     }
     if (!w || !h || tiles.length === 0) return;
     $('#stageHint').style.display = 'none';
+    if ((flags & 2) === 0) sendEnvelope(pAck(seq));
     S.frameChain = S.frameChain.then(function () {
       return renderTiles(seq, flags, w, h, tiles);
     }).catch(function () { });
@@ -694,7 +704,6 @@
       }
       S.sw = w; S.sh = h; S.seq = seq;
       if (lastChunk) {
-        sendEnvelope(pAck(seq));
         markFrame();
       }
       if (S.decodeErrors > 0 && S.tileCount === 0) {
@@ -766,20 +775,37 @@
     document.addEventListener('keyup', onKeyUp);
 
     var sink = $('#kbdSink');
-    sink.addEventListener('input', function () {
-      var v = sink.value;
-      if (v) { sendEnvelope(pKey(2, 0, 0, v)); sink.value = ''; }
-    });
+
+    function resetSink() {
+      sink.value = '|';
+      try { sink.setSelectionRange(1, 1); } catch (e) { }
+    }
+
+    sink.addEventListener('focus', resetSink);
+
     sink.addEventListener('beforeinput', function (e) {
       if (e.inputType === 'deleteContentBackward') {
         e.preventDefault();
         sendEnvelope(pKey(0, 8, 0, ''));
-        sendEnvelope(pKey(1, 8, 0, ''));
-      } else if (e.inputType === 'insertLineBreak') {
+        setTimeout(function () { sendEnvelope(pKey(1, 8, 0, '')); }, 20);
+      } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
         e.preventDefault();
         sendEnvelope(pKey(0, 13, 0, ''));
-        sendEnvelope(pKey(1, 13, 0, ''));
+        setTimeout(function () { sendEnvelope(pKey(1, 13, 0, '')); }, 20);
       }
+    });
+
+    sink.addEventListener('input', function () {
+      var raw = sink.value;
+      if (raw.length === 0) {
+        sendEnvelope(pKey(0, 8, 0, ''));
+        setTimeout(function () { sendEnvelope(pKey(1, 8, 0, '')); }, 20);
+        resetSink();
+        return;
+      }
+      var text = raw.replace(/\|/g, '');
+      if (text) sendEnvelope(pKey(2, 0, 0, text));
+      resetSink();
     });
   }
 
@@ -852,8 +878,8 @@
       accX += dx;
       accY += dy;
       var since = Date.now() - lastMoveAt;
-      if (since >= 28) flushMove();
-      else if (!moveTimer) moveTimer = setTimeout(flushMove, 28 - since);
+      if (since >= 25) flushMove();
+      else if (!moveTimer) moveTimer = setTimeout(flushMove, 25 - since);
     }
 
     function centroid() {
@@ -1098,7 +1124,12 @@
       if (document.fullscreenElement) { document.exitFullscreen(); }
       else if (el.requestFullscreen) { el.requestFullscreen().catch(function () { }); }
     });
-    $('#kbBtn').addEventListener('click', function () { $('#kbdSink').focus(); });
+    $('#kbBtn').addEventListener('click', function () {
+      var sink = $('#kbdSink');
+      sink.value = '|';
+      try { sink.setSelectionRange(1, 1); } catch (e) { }
+      sink.focus();
+    });
     $('#clipBtn').addEventListener('click', function () {
       if (!S.authed) return;
 
@@ -1146,6 +1177,15 @@
         chime('tap');
       });
     });
+    $$('.qkey').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var vk = parseInt(b.getAttribute('data-key'), 10);
+        if (!S.authed) return;
+        sendEnvelope(pKey(0, vk, 0, ''));
+        setTimeout(function () { sendEnvelope(pKey(1, vk, 0, '')); }, 40);
+        chime('tap');
+      });
+    });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && S.authed) { /* keep session */ }
     });
@@ -1166,7 +1206,7 @@
     }
     if (pin) $('#pin').value = pin;
 
-    if (id && pin) {
+    if (id.length >= 6 && pin.length === 6) {
       history.replaceState(null, '', location.pathname + location.search);
       S.autoconnect = true;
     } else if (id) {

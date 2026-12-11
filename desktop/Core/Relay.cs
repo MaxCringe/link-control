@@ -379,25 +379,16 @@ namespace LinkControl.Core
             int ny = p[5] | (p[6] << 8);
             short wheel = (short)(p[7] | (p[8] << 8));
 
-            int ax = nx;
-            int ay = ny;
-
-            Rectangle bounds = _capture == null ? Rectangle.Empty : _capture.ActiveBounds;
-            if (bounds.Width > 0 && bounds.Height > 0)
-            {
-                int vx = Win32.GetSystemMetrics(Win32.SM_XVIRTUALSCREEN);
-                int vy = Win32.GetSystemMetrics(Win32.SM_YVIRTUALSCREEN);
-                int vw = Math.Max(1, Win32.GetSystemMetrics(Win32.SM_CXVIRTUALSCREEN));
-                int vh = Math.Max(1, Win32.GetSystemMetrics(Win32.SM_CYVIRTUALSCREEN));
-
-                int px = bounds.X + (int)((long)nx * bounds.Width / 65535);
-                int py = bounds.Y + (int)((long)ny * bounds.Height / 65535);
-
-                ax = (int)Math.Max(0, Math.Min(65535, (px - vx) * 65535L / vw));
-                ay = (int)Math.Max(0, Math.Min(65535, (py - vy) * 65535L / vh));
-            }
-
-            InputInjector.Mouse(p[1], p[2], ax, ay, wheel);
+            System.Drawing.Rectangle b = _capture != null ? _capture.ActiveBounds : new System.Drawing.Rectangle(0, 0, 1920, 1080);
+            int vx = Win32.GetSystemMetrics(Win32.SM_XVIRTUALSCREEN);
+            int vy = Win32.GetSystemMetrics(Win32.SM_YVIRTUALSCREEN);
+            int vw = Math.Max(2, Win32.GetSystemMetrics(Win32.SM_CXVIRTUALSCREEN));
+            int vh = Math.Max(2, Win32.GetSystemMetrics(Win32.SM_CYVIRTUALSCREEN));
+            double px = b.X + (nx / 65535.0) * Math.Max(1, b.Width - 1);
+            double py = b.Y + (ny / 65535.0) * Math.Max(1, b.Height - 1);
+            int vnx = Math.Max(0, Math.Min(65535, (int)Math.Round(((px - vx) / (vw - 1.0)) * 65535.0)));
+            int vny = Math.Max(0, Math.Min(65535, (int)Math.Round(((py - vy) / (vh - 1.0)) * 65535.0)));
+            InputInjector.Mouse(p[1], p[2], vnx, vny, wheel);
         }
 
         private void HandleKey(byte[] p)
@@ -421,6 +412,7 @@ namespace LinkControl.Core
                     {
                         if (_capture.MonitorCount > 1) _capture.SelectMonitor((_capture.ActiveIndex + 1) % _capture.MonitorCount);
                     }
+                    Post(Proto.AuthOk(_isPro, _capture.MonitorCount, _capture.ActiveIndex, _capture.Width, _capture.Height));
                     _sharpSent = false;
                     break;
                 case 2:
@@ -504,9 +496,9 @@ namespace LinkControl.Core
                 while (_running && _authed && generation == _pumpGeneration)
                 {
                     int inflight = Interlocked.CompareExchange(ref _inflight, 0, 0);
-                    if (inflight >= 2)
+                    if (inflight >= 3)
                     {
-                        if ((DateTime.UtcNow - _lastSend).TotalMilliseconds > 1500)
+                        if ((DateTime.UtcNow - _lastSend).TotalMilliseconds > 1200)
                         {
                             Interlocked.Exchange(ref _inflight, 0);
                         }
@@ -523,7 +515,7 @@ namespace LinkControl.Core
                     lock (_captureLock)
                     {
                         reset = _capture.ConsumeReset();
-                        quality = _crisp ? 52 : 48;
+                        quality = _crisp ? 56 : 52;
                         tiles = _capture.Diff(quality, reset);
                     }
 
@@ -534,13 +526,13 @@ namespace LinkControl.Core
                         _sharpSent = false;
                         frames++;
                     }
-                    else if (!_sharpSent && (DateTime.UtcNow - _lastChange).TotalMilliseconds > 300)
+                    else if (!_sharpSent && (DateTime.UtcNow - _lastChange).TotalMilliseconds > 250)
                     {
                         int sharpQuality = _crisp ? 90 : 82;
                         List<Tile> sharp;
                         lock (_captureLock)
                         {
-                            sharp = _capture.SharpTiles(sharpQuality);
+                            sharp = _capture.DiffCrisp(sharpQuality);
                         }
                         if (sharp.Count > 0)
                         {
@@ -555,12 +547,11 @@ namespace LinkControl.Core
                         POINT point;
                         if (Win32.GetCursorPos(out point))
                         {
-                            Rectangle bounds = _capture.ActiveBounds;
-                            int cx = point.X - bounds.X;
-                            int cy = point.Y - bounds.Y;
-                            cx = Math.Max(0, Math.Min(65535, cx));
-                            cy = Math.Max(0, Math.Min(65535, cy));
-                            Post(Proto.Cursor(cx, cy, true));
+                            System.Drawing.Rectangle b = _capture.ActiveBounds;
+                            int cx = Math.Max(0, Math.Min(Math.Max(0, b.Width - 1), point.X - b.X));
+                            int cy = Math.Max(0, Math.Min(Math.Max(0, b.Height - 1), point.Y - b.Y));
+                            bool vis = point.X >= b.X && point.X < b.X + b.Width && point.Y >= b.Y && point.Y < b.Y + b.Height;
+                            Post(Proto.Cursor(cx, cy, vis));
                         }
                     }
 
@@ -572,7 +563,7 @@ namespace LinkControl.Core
                         fpsAt = DateTime.UtcNow;
                     }
 
-                    await Task.Delay(18).ConfigureAwait(false);
+                    await Task.Delay(8).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
