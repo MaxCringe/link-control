@@ -29,7 +29,7 @@ namespace LinkControl.Core
         public const byte FileEnd = 0x63;
         public const byte FilePull = 0x64;
 
-        public const int TileSize = 64;
+        public const int TileSize = 128;
         public const int FileChunkSize = 32768;
     }
 

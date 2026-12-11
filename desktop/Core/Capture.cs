@@ -19,6 +19,8 @@ namespace LinkControl.Core
         private int _h;
         private byte[] _prev;
         private byte[] _cur;
+        private bool[] _dirtySinceSharp;
+        private int _cols;
         private Rectangle[] _screens;
         private int _active;
         private bool _reset = true;
@@ -28,6 +30,16 @@ namespace LinkControl.Core
         public int Height { get { return _h; } }
         public int ActiveIndex { get { return _active; } }
         public int MonitorCount { get { return _screens == null ? 1 : _screens.Length; } }
+
+        public Rectangle ActiveBounds
+        {
+            get
+            {
+                if (_screens == null || _screens.Length == 0) return Rectangle.Empty;
+                if (_active < 0 || _active >= _screens.Length) return Rectangle.Empty;
+                return _screens[_active];
+            }
+        }
 
         public void RefreshMonitors()
         {
@@ -55,6 +67,9 @@ namespace LinkControl.Core
             _h = Math.Max(1, height);
             _prev = new byte[_w * _h * 4];
             _cur = new byte[_w * _h * 4];
+            _cols = (_w + Msg.TileSize - 1) / Msg.TileSize;
+            int rows = (_h + Msg.TileSize - 1) / Msg.TileSize;
+            _dirtySinceSharp = new bool[Math.Max(1, _cols * rows)];
 
             _screenDc = Win32.GetDC(IntPtr.Zero);
             _memDc = Win32.CreateCompatibleDC(_screenDc);
@@ -121,11 +136,39 @@ namespace LinkControl.Core
                     int tw = Math.Min(Msg.TileSize, _w - x);
                     int th = Math.Min(Msg.TileSize, _h - y);
                     if (!forceFull && !Changed(x, y, tw, th)) continue;
+                    int index = (y / Msg.TileSize) * _cols + (x / Msg.TileSize);
+                    if (index >= 0 && index < _dirtySinceSharp.Length) _dirtySinceSharp[index] = true;
                     tiles.Add(Encode(x, y, tw, th, quality));
                 }
             }
 
             Buffer.BlockCopy(_cur, 0, _prev, 0, _cur.Length);
+            return tiles;
+        }
+
+        /// <summary>
+        /// Re-encodes only the tiles that changed since the previous sharp pass.
+        /// Used after ~300 ms of stillness instead of resending the whole screen.
+        /// </summary>
+        public List<Tile> SharpTiles(int quality)
+        {
+            List<Tile> tiles = new List<Tile>();
+            if (_cur == null || _dirtySinceSharp == null) return tiles;
+
+            CaptureFrame();
+
+            for (int y = 0; y < _h; y += Msg.TileSize)
+            {
+                for (int x = 0; x < _w; x += Msg.TileSize)
+                {
+                    int index = (y / Msg.TileSize) * _cols + (x / Msg.TileSize);
+                    if (index < 0 || index >= _dirtySinceSharp.Length || !_dirtySinceSharp[index]) continue;
+                    _dirtySinceSharp[index] = false;
+                    int tw = Math.Min(Msg.TileSize, _w - x);
+                    int th = Math.Min(Msg.TileSize, _h - y);
+                    tiles.Add(Encode(x, y, tw, th, quality));
+                }
+            }
             return tiles;
         }
 

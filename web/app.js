@@ -21,7 +21,7 @@
       loginHint: 'Enter the device ID and the one-time PIN shown on your computer.',
       idLabel: 'Device ID', pinLabel: 'One-time PIN', connect: 'Connect', connecting: 'Connecting…',
       stop: 'Disconnect', ready: 'Ready', online: 'Online · E2E', offline: 'Offline',
-      e2e: 'E2E AES-256 · No install', f1t: 'Zero lag', f1d: '64×64 tiles, adaptive JPEG and frame ACK control.',
+      e2e: 'E2E AES-256 · No install', f1t: 'Zero lag', f1d: '128×128 tiles, adaptive JPEG and frame ACK control.',
       f2t: 'On-device encryption', f2d: 'AES-256-CBC + HMAC-SHA256. The key never leaves the browser.',
       f3t: 'Phone as a touchpad', f3d: 'Relative cursor, gestures, keyboard and clipboard.',
       touchpad: 'Touchpad', keyboard: 'Keyboard', clipboard: 'Clipboard', pro: 'Pro $1',
@@ -40,7 +40,7 @@
       loginHint: 'Введите ID устройства и одноразовый PIN с экрана компьютера.',
       idLabel: 'ID устройства', pinLabel: 'Одноразовый PIN', connect: 'Подключиться', connecting: 'Подключение…',
       stop: 'Отключиться', ready: 'Готово', online: 'Онлайн · E2E', offline: 'Не в сети',
-      e2e: 'E2E AES-256 · Без установки', f1t: 'Нулевая задержка', f1d: 'Тайлы 64×64, адаптивный JPEG и ACK-контроль кадра.',
+      e2e: 'E2E AES-256 · Без установки', f1t: 'Нулевая задержка', f1d: 'Тайлы 128×128, адаптивный JPEG и ACK-контроль кадра.',
       f2t: 'Шифрование на устройстве', f2d: 'AES-256-CBC + HMAC-SHA256. Ключ не покидает браузер.',
       f3t: 'Телефон как тачпад', f3d: 'Относительный курсор, жесты, клавиатура и буфер обмена.',
       touchpad: 'Тачпад', keyboard: 'Клавиатура', clipboard: 'Буфер', pro: 'Pro $1',
@@ -59,7 +59,7 @@
       loginHint: 'Введіть ID пристрою та одноразовий PIN з екрана комп’ютера.',
       idLabel: 'ID пристрою', pinLabel: 'Одноразовий PIN', connect: 'Підключитися', connecting: 'Підключення…',
       stop: 'Від’єднатися', ready: 'Готово', online: 'Онлайн · E2E', offline: 'Не в мережі',
-      e2e: 'E2E AES-256 · Без встановлення', f1t: 'Нульова затримка', f1d: 'Тайли 64×64, адаптивний JPEG і ACK-контроль кадру.',
+      e2e: 'E2E AES-256 · Без встановлення', f1t: 'Нульова затримка', f1d: 'Тайли 128×128, адаптивний JPEG і ACK-контроль кадру.',
       f2t: 'Шифрування на пристрої', f2d: 'AES-256-CBC + HMAC-SHA256. Ключ не залишає браузер.',
       f3t: 'Телефон як тачпад', f3d: 'Відносний курсор, жести, клавіатура й буфер обміну.',
       touchpad: 'Тачпад', keyboard: 'Клавіатура', clipboard: 'Буфер', pro: 'Pro $1',
@@ -78,7 +78,7 @@
       loginHint: 'Introduce el ID del dispositivo y el PIN de un solo uso de tu ordenador.',
       idLabel: 'ID del dispositivo', pinLabel: 'PIN de un solo uso', connect: 'Conectar', connecting: 'Conectando…',
       stop: 'Desconectar', ready: 'Listo', online: 'En línea · E2E', offline: 'Sin conexión',
-      e2e: 'E2E AES-256 · Sin instalación', f1t: 'Cero latencia', f1d: 'Mosaicos 64×64, JPEG adaptativo y control de ACK.',
+      e2e: 'E2E AES-256 · Sin instalación', f1t: 'Cero latencia', f1d: 'Mosaicos 128×128, JPEG adaptativo y control de ACK.',
       f2t: 'Cifrado en el dispositivo', f2d: 'AES-256-CBC + HMAC-SHA256. La clave nunca sale del navegador.',
       f3t: 'Móvil como touchpad', f3d: 'Cursor relativo, gestos, teclado y portapapeles.',
       touchpad: 'Touchpad', keyboard: 'Teclado', clipboard: 'Portapapeles', pro: 'Pro $1',
@@ -97,7 +97,7 @@
       loginHint: 'Geräte-ID und Einmal-PIN vom Computerbildschirm eingeben.',
       idLabel: 'Geräte-ID', pinLabel: 'Einmal-PIN', connect: 'Verbinden', connecting: 'Verbinde…',
       stop: 'Trennen', ready: 'Bereit', online: 'Online · E2E', offline: 'Offline',
-      e2e: 'E2E AES-256 · Ohne Installation', f1t: 'Keine Verzögerung', f1d: '64×64-Kacheln, adaptives JPEG und Frame-ACK.',
+      e2e: 'E2E AES-256 · Ohne Installation', f1t: 'Keine Verzögerung', f1d: '128×128-Kacheln, adaptives JPEG und Frame-ACK.',
       f2t: 'Verschlüsselung am Gerät', f2d: 'AES-256-CBC + HMAC-SHA256. Der Schlüssel bleibt im Browser.',
       f3t: 'Handy als Touchpad', f3d: 'Relativer Cursor, Gesten, Tastatur und Zwischenablage.',
       touchpad: 'Touchpad', keyboard: 'Tastatur', clipboard: 'Zwischenablage', pro: 'Pro $1',
@@ -116,7 +116,7 @@
       loginHint: 'Saisissez l’ID de l’appareil et le PIN à usage unique affiché sur l’ordinateur.',
       idLabel: 'ID de l’appareil', pinLabel: 'PIN à usage unique', connect: 'Se connecter', connecting: 'Connexion…',
       stop: 'Déconnecter', ready: 'Prêt', online: 'En ligne · E2E', offline: 'Hors ligne',
-      e2e: 'E2E AES-256 · Sans installation', f1t: 'Zéro latence', f1d: 'Tuiles 64×64, JPEG adaptatif et contrôle ACK.',
+      e2e: 'E2E AES-256 · Sans installation', f1t: 'Zéro latence', f1d: 'Tuiles 128×128, JPEG adaptatif et contrôle ACK.',
       f2t: 'Chiffrement sur l’appareil', f2d: 'AES-256-CBC + HMAC-SHA256. La clé ne quitte jamais le navigateur.',
       f3t: 'Téléphone en touchpad', f3d: 'Curseur relatif, gestes, clavier et presse-papiers.',
       touchpad: 'Touchpad', keyboard: 'Clavier', clipboard: 'Presse-papiers', pro: 'Pro $1',
@@ -135,7 +135,7 @@
       loginHint: 'Digite o ID do dispositivo e o PIN de uso único exibido no computador.',
       idLabel: 'ID do dispositivo', pinLabel: 'PIN de uso único', connect: 'Conectar', connecting: 'Conectando…',
       stop: 'Desconectar', ready: 'Pronto', online: 'Online · E2E', offline: 'Offline',
-      e2e: 'E2E AES-256 · Sem instalação', f1t: 'Sem atraso', f1d: 'Blocos 64×64, JPEG adaptativo e controle de ACK.',
+      e2e: 'E2E AES-256 · Sem instalação', f1t: 'Sem atraso', f1d: 'Blocos 128×128, JPEG adaptativo e controle de ACK.',
       f2t: 'Criptografia no dispositivo', f2d: 'AES-256-CBC + HMAC-SHA256. A chave nunca sai do navegador.',
       f3t: 'Celular como touchpad', f3d: 'Cursor relativo, gestos, teclado e área de transferência.',
       touchpad: 'Touchpad', keyboard: 'Teclado', clipboard: 'Área de transferência', pro: 'Pro $1',
@@ -154,7 +154,7 @@
       loginHint: '输入电脑屏幕上显示的设备 ID 和一次性 PIN。',
       idLabel: '设备 ID', pinLabel: '一次性 PIN', connect: '连接', connecting: '正在连接…',
       stop: '断开连接', ready: '就绪', online: '在线 · E2E', offline: '离线',
-      e2e: 'E2E AES-256 · 免安装', f1t: '零延迟', f1d: '64×64 分块、自适应 JPEG 与帧 ACK 控制。',
+      e2e: 'E2E AES-256 · 免安装', f1t: '零延迟', f1d: '128×128 分块、自适应 JPEG 与帧 ACK 控制。',
       f2t: '端侧加密', f2d: 'AES-256-CBC + HMAC-SHA256，密钥不离开浏览器。',
       f3t: '手机变触控板', f3d: '相对光标、手势、键盘与剪贴板。',
       touchpad: '触控板', keyboard: '键盘', clipboard: '剪贴板', pro: 'Pro $1',
@@ -173,8 +173,8 @@
       loginHint: 'PC 画面に表示されたデバイス ID とワンタイム PIN を入力してください。',
       idLabel: 'デバイス ID', pinLabel: 'ワンタイム PIN', connect: '接続', connecting: '接続中…',
       stop: '切断', ready: '準備完了', online: 'オンライン · E2E', offline: 'オフライン',
-      e2e: 'E2E AES-256 · インストール不要', f1t: 'ゼロ遅延', f1d: '64×64 タイル、適応 JPEG、フレーム ACK 制御。',
-      f2t: '端末側で暗号化', f2d: 'AES-256-CBC + HMAC-SHA256。鍵はブラウザ外���出ません。',
+      e2e: 'E2E AES-256 · インストール不要', f1t: 'ゼロ遅延', f1d: '128×128 タイル、適応 JPEG、フレーム ACK 制御。',
+      f2t: '端末側で暗号化', f2d: 'AES-256-CBC + HMAC-SHA256。鍵はブラウザ外に出ません。',
       f3t: 'スマホがタッチパッドに', f3d: '相対カーソル、ジェスチャー、キーボード、クリップボード。',
       touchpad: 'タッチパッド', keyboard: 'キーボード', clipboard: 'クリップボード', pro: 'Pro $1',
       proHint: 'Pro 機能は Windows アプリ（Microsoft Store、$1）で有効になります。',
@@ -192,7 +192,7 @@
       loginHint: 'Wpisz ID urządzenia i jednorazowy PIN z ekranu komputera.',
       idLabel: 'ID urządzenia', pinLabel: 'Jednorazowy PIN', connect: 'Połącz', connecting: 'Łączenie…',
       stop: 'Rozłącz', ready: 'Gotowe', online: 'Online · E2E', offline: 'Offline',
-      e2e: 'E2E AES-256 · Bez instalacji', f1t: 'Zero opóźnień', f1d: 'Kafle 64×64, adaptacyjny JPEG i kontrola ACK.',
+      e2e: 'E2E AES-256 · Bez instalacji', f1t: 'Zero opóźnień', f1d: 'Kafle 128×128, adaptacyjny JPEG i kontrola ACK.',
       f2t: 'Szyfrowanie na urządzeniu', f2d: 'AES-256-CBC + HMAC-SHA256. Klucz nie opuszcza przeglądarki.',
       f3t: 'Telefon jako touchpad', f3d: 'Względny kursor, gesty, klawiatura i schowek.',
       touchpad: 'Touchpad', keyboard: 'Klawiatura', clipboard: 'Schowek', pro: 'Pro $1',
@@ -237,8 +237,8 @@
     config: FALLBACK, lang: 'ru', sound: true, theme: 'dark',
     ws: null, keys: null, authed: false, isPro: false, session: false, connecting: false,
     deviceId: '', pin: '', sw: 0, sh: 0, seq: 0, monCount: 1, activeMon: 0,
-    zoom: 1, cursor: { x: 0, y: 0 }, frameChain: Promise.resolve(),
-    frameTimes: [], tileCount: 0, decodeErrors: 0,
+    zoom: 1, panX: 0, panY: 0, cursor: { x: 0, y: 0 }, frameChain: Promise.resolve(),
+    frameTimes: [], tileCount: 0, decodeErrors: 0, autoconnect: false,
     files: {}, clipText: '', crisp: false, lastMove: 0, lastWheel: 0,
     stage: 'idle', timers: [], localClose: false
   };
@@ -561,6 +561,7 @@
 
     $('#loginView').hidden = true;
     $('#sessionView').hidden = false;
+    document.body.classList.add('in-session');
     $('#stopBtn').hidden = false;
     $('#connectBtn').disabled = false;
     $('#statusText').textContent = t('online');
@@ -569,7 +570,8 @@
     $('#planTag').className = 'tag' + (S.isPro ? ' pro' : '');
     $('#stageRes').textContent = w + ' × ' + h + (S.monCount > 1 ? ' · ' + S.monCount + ' ' + t('monitors') : '');
     $('#proHint').hidden = S.isPro;
-    $('#proBtn').textContent = S.isPro ? 'PRO' : t('pro');
+    var proLabel = $('#proBtn').querySelector('.lbl');
+    if (proLabel) proLabel.textContent = S.isPro ? 'PRO' : t('pro');
     chime('ok');
     if (S.isPro) toast('Pro · ' + t('monitors') + ' / Crisp / ' + t('lock'));
   }
@@ -580,6 +582,9 @@
     var was = S.session;
     S.session = false; S.connecting = false; S.authed = false; S.keys = null;
     S.ws = null; S.seq = 0; S.frameChain = Promise.resolve();
+    S.zoom = 1; S.panX = 0; S.panY = 0;
+    applyZoom();
+    document.body.classList.remove('in-session');
     $('#connectBtn').disabled = false;
     $('#sessionView').hidden = true;
     $('#loginView').hidden = false;
@@ -652,6 +657,14 @@
     if (el) el.textContent = 'E2E · ' + S.frameTimes.length + ' FPS';
   }
 
+  function applyZoom() {
+    var cv = $('#screen');
+    if (!cv) return;
+    cv.style.transform = 'translate(' + S.panX + 'px,' + S.panY + 'px) scale(' + S.zoom + ')';
+    cv.style.maxWidth = S.zoom > 1 ? 'none' : '';
+    cv.style.maxHeight = S.zoom > 1 ? 'none' : '';
+  }
+
   function renderTiles(seq, flags, w, h, tiles) {
     var cv = $('#screen');
     var ctx = cv.getContext('2d', { alpha: false });
@@ -661,21 +674,24 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    var chain = Promise.resolve();
-    tiles.forEach(function (tile) {
-      chain = chain.then(function () {
-        return decodeJpeg(tile.data).then(function (img) {
-          ctx.drawImage(img, tile.x, tile.y, tile.tw, tile.th);
-          if (img.close) img.close();
-          S.tileCount++;
-        }).catch(function () {
-          S.decodeErrors++;
-        });
+    var lastChunk = (flags & 2) === 0;
+    var jobs = tiles.map(function (tile) {
+      return decodeJpeg(tile.data).then(function (img) {
+        return { img: img, tile: tile };
+      }).catch(function () {
+        S.decodeErrors++;
+        return null;
       });
     });
 
-    var lastChunk = (flags & 2) === 0;
-    return chain.then(function () {
+    return Promise.all(jobs).then(function (decoded) {
+      for (var i = 0; i < decoded.length; i++) {
+        var item = decoded[i];
+        if (!item) continue;
+        ctx.drawImage(item.img, item.tile.x, item.tile.y, item.tile.tw, item.tile.th);
+        if (item.img.close) item.img.close();
+        S.tileCount++;
+      }
       S.sw = w; S.sh = h; S.seq = seq;
       if (lastChunk) {
         sendEnvelope(pAck(seq));
@@ -754,6 +770,17 @@
       var v = sink.value;
       if (v) { sendEnvelope(pKey(2, 0, 0, v)); sink.value = ''; }
     });
+    sink.addEventListener('beforeinput', function (e) {
+      if (e.inputType === 'deleteContentBackward') {
+        e.preventDefault();
+        sendEnvelope(pKey(0, 8, 0, ''));
+        sendEnvelope(pKey(1, 8, 0, ''));
+      } else if (e.inputType === 'insertLineBreak') {
+        e.preventDefault();
+        sendEnvelope(pKey(0, 13, 0, ''));
+        sendEnvelope(pKey(1, 13, 0, ''));
+      }
+    });
   }
 
   var SPECIAL = {
@@ -806,14 +833,27 @@
     var ptrs = new Map();
     var gesture = { max: 0, moved: false, t0: 0, pinch0: 0, zoom0: 1, centroid: null, scrolled: false };
 
-    function relMove(dx, dy) {
-      if (!S.authed) return;
+    var accX = 0, accY = 0, moveTimer = 0, lastMoveAt = 0;
+
+    function flushMove() {
+      moveTimer = 0;
+      if (!S.authed || (!accX && !accY)) { accX = 0; accY = 0; return; }
       var k = 1.55 * (S.sw / 1280);
-      S.cursor.x = Math.max(0, Math.min(S.sw - 1, S.cursor.x + dx * k));
-      S.cursor.y = Math.max(0, Math.min(S.sh - 1, S.cursor.y + dy * k));
+      S.cursor.x = Math.max(0, Math.min(S.sw - 1, S.cursor.x + accX * k));
+      S.cursor.y = Math.max(0, Math.min(S.sh - 1, S.cursor.y + accY * k));
+      accX = 0; accY = 0;
+      lastMoveAt = Date.now();
       var nx = Math.round((S.cursor.x / Math.max(S.sw, 1)) * 65535);
       var ny = Math.round((S.cursor.y / Math.max(S.sh, 1)) * 65535);
       sendEnvelope(pMouse(0, 0, nx, ny, 0));
+    }
+
+    function relMove(dx, dy) {
+      accX += dx;
+      accY += dy;
+      var since = Date.now() - lastMoveAt;
+      if (since >= 28) flushMove();
+      else if (!moveTimer) moveTimer = setTimeout(flushMove, 28 - since);
     }
 
     function centroid() {
@@ -867,9 +907,8 @@
           var z = Math.max(1, Math.min(4, gesture.zoom0 * (sp / gesture.pinch0)));
           if (Math.abs(z - S.zoom) > 0.03) {
             S.zoom = z;
-            var cv = $('#screen');
-            cv.style.transform = 'scale(' + z + ')';
-            cv.style.maxWidth = 'none';
+            if (z <= 1.01) { S.zoom = 1; S.panX = 0; S.panY = 0; }
+            applyZoom();
           }
         }
       }
@@ -892,6 +931,59 @@
 
     pad.addEventListener('pointerup', release);
     pad.addEventListener('pointercancel', release);
+  }
+
+  function wireStageZoom() {
+    var stage = $('#stage');
+    var pts = new Map();
+    var start = null;
+
+    function dist() {
+      var a = Array.from(pts.values());
+      return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+    }
+    function mid() {
+      var a = Array.from(pts.values());
+      return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
+    }
+
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' || !S.session) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) {
+        start = { d: Math.max(1, dist()), m: mid(), zoom: S.zoom, px: S.panX, py: S.panY };
+      } else if (pts.size === 1 && S.zoom > 1) {
+        start = { d: 1, m: { x: e.clientX, y: e.clientY }, zoom: S.zoom, px: S.panX, py: S.panY };
+      }
+    });
+
+    stage.addEventListener('pointermove', function (e) {
+      if (!pts.has(e.pointerId) || !start) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pts.size === 2) {
+        var m = mid();
+        var z = Math.max(1, Math.min(4, start.zoom * (dist() / start.d)));
+        S.zoom = z;
+        S.panX = start.px + (m.x - start.m.x);
+        S.panY = start.py + (m.y - start.m.y);
+        if (z <= 1.01) { S.zoom = 1; S.panX = 0; S.panY = 0; }
+        applyZoom();
+        e.preventDefault();
+      } else if (pts.size === 1 && S.zoom > 1) {
+        S.panX = start.px + (e.clientX - start.m.x);
+        S.panY = start.py + (e.clientY - start.m.y);
+        applyZoom();
+        e.preventDefault();
+      }
+    });
+
+    function release(e) {
+      pts.delete(e.pointerId);
+      if (pts.size < 2) start = null;
+    }
+    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointercancel', release);
   }
 
   function click(button) {
@@ -1006,25 +1098,45 @@
       if (document.fullscreenElement) { document.exitFullscreen(); }
       else if (el.requestFullscreen) { el.requestFullscreen().catch(function () { }); }
     });
-    $('#padBtn').addEventListener('click', function () {
-      var pad = $('#pad'), btn = $('#padBtn');
-      var on = pad.hasAttribute('hidden');
-      if (on) pad.removeAttribute('hidden'); else pad.setAttribute('hidden', '');
-      btn.classList.toggle('on', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
     $('#kbBtn').addEventListener('click', function () { $('#kbdSink').focus(); });
     $('#clipBtn').addEventListener('click', function () {
       if (!S.authed) return;
-      navigator.clipboard.readText().then(function (text) {
-        if (text) { sendEnvelope(pClip(text)); toast(t('copied') + ' → PC'); }
-      }).catch(function () { toast(t('proHint')); });
+
+      function manual() {
+        var text = window.prompt(t('paste') + ' → PC');
+        if (text) {
+          sendEnvelope(pClip(text));
+          toast(t('copied') + ' → PC');
+        }
+      }
+
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (text) {
+          if (text) {
+            sendEnvelope(pClip(text));
+            toast(t('copied') + ' → PC');
+          } else {
+            manual();
+          }
+        }).catch(manual);
+      } else {
+        manual();
+      }
     });
     $('#proBtn').addEventListener('click', function () {
       var row = $('#proRow');
       row.hidden = !row.hidden;
       if (!S.isPro) toast(t('proHint'));
     });
+    var fileInput = $('#fileInput');
+    if (fileInput) {
+      fileInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files.length) {
+          uploadFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+    }
     $$('#proRow [data-pro]').forEach(function (b) {
       b.addEventListener('click', function () {
         var cmd = parseInt(b.getAttribute('data-pro'), 10);
@@ -1040,16 +1152,26 @@
   }
 
   function hydrate() {
-    var params = new URLSearchParams(location.search);
-    var id = (params.get('id') || '').replace(/\D/g, '').slice(0, 9);
+    var hash = (location.hash || '').replace(/^#/, '');
+    var hp = new URLSearchParams(hash);
+    var sp = new URLSearchParams(location.search);
+
+    var id = (hp.get('id') || sp.get('id') || '').replace(/\D/g, '').slice(0, 9);
+    var pin = (hp.get('pin') || sp.get('pin') || '').replace(/\D/g, '').slice(0, 6);
+
     if (id) {
       $('#devId').value = id.replace(/(\d{3})(\d{0,3})(\d{0,3})/, function (m, a, b, c) {
         return [a, b, c].filter(Boolean).join(' ');
       });
+    }
+    if (pin) $('#pin').value = pin;
+
+    if (id && pin) {
+      history.replaceState(null, '', location.pathname + location.search);
+      S.autoconnect = true;
+    } else if (id) {
       setTimeout(function () { $('#pin').focus(); }, 250);
     }
-    var pin = (params.get('pin') || '').replace(/\D/g, '').slice(0, 6);
-    if (pin) $('#pin').value = pin;
   }
 
   function boot() {
@@ -1066,9 +1188,10 @@
     });
     $('#year').textContent = new Date().getFullYear();
     hydrate();
-    wireChrome(); wireStage(); wirePad(); wireButtons(); wireFiles();
+    wireChrome(); wireStage(); wireStageZoom(); wirePad(); wireButtons(); wireFiles();
     applyLang(lang);
     setStatusPill('ready');
+    if (S.autoconnect) setTimeout(connect, 200);
     window.addEventListener('beforeunload', function () { if (S.ws) { try { S.ws.close(); } catch (e) { } } });
     window.addEventListener('resize', function () { if (S.session) placeCursor(!$('#remoteCursor').hidden); });
 

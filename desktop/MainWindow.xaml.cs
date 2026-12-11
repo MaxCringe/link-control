@@ -37,6 +37,8 @@ namespace LinkControl
         private IntPtr _hwnd;
         private DateTime _clipEcho = DateTime.MinValue;
         private string _statusError;
+        private string _savedPin;
+        private System.Drawing.Icon _trayIcon;
 
         public MainWindow()
         {
@@ -70,15 +72,35 @@ namespace LinkControl
             LoadSettings();
             ApplyLanguage(_lang, false);
             ApplyTheme(_dark, false);
+
+            _store.Initialize(_hwnd);
+            if (_config.ForcePro) _store.SetPro(true);
+            if (!_store.Packaged && File.Exists(DevProPath)) _store.SetPro(true);
+
+            ApplyPinForPlan();
             RefreshQr();
             UpdatePlan();
             UpdateStatus(false);
 
-            _store.Initialize(_hwnd);
-            if (_config.ForcePro) _store.SetPro(true);
-            UpdatePlan();
-
             StartAccessAsync(false);
+        }
+
+        private string DevProPath
+        {
+            get
+            {
+                string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LinkControl");
+                Directory.CreateDirectory(root);
+                return Path.Combine(root, "dev.pro");
+            }
+        }
+
+        private void ApplyPinForPlan()
+        {
+            if (_store.IsPro && IsDigits(_savedPin) && _savedPin.Length == 6)
+            {
+                _pin = _savedPin;
+            }
         }
 
         private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -94,6 +116,7 @@ namespace LinkControl
             SaveSettings();
             if (_session != null) { _session.Stop(); _session = null; }
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); _tray = null; }
+            if (_trayIcon != null) { _trayIcon.Dispose(); _trayIcon = null; }
             try { Win32.RemoveClipboardFormatListener(_hwnd); } catch (Exception) { }
         }
 
@@ -104,7 +127,7 @@ namespace LinkControl
             if (_closing) return;
             if (rotatePin)
             {
-                _pin = GenerateDigits(6);
+                _pin = _store.IsPro && IsDigits(_savedPin) && _savedPin.Length == 6 ? _savedPin : GenerateDigits(6);
                 RefreshQr();
             }
 
@@ -145,10 +168,10 @@ namespace LinkControl
                 _session.Stop();
                 _session = null;
             }
-            _pin = GenerateDigits(6);
+            _pin = _store.IsPro && IsDigits(_savedPin) && _savedPin.Length == 6 ? _savedPin : GenerateDigits(6);
             RefreshQr();
             UpdateStatus(false);
-            SessionInfo.Text = string.Empty;
+            StatusChip.ToolTip = null;
             SoundFx.Play("tap");
         }
 
@@ -227,7 +250,7 @@ namespace LinkControl
             Dispatcher.BeginInvoke(new Action(delegate
             {
                 if (width <= 0) return;
-                SessionInfo.Text = string.Format("{0}: {1}   ·   {2}×{3}   ·   {4:0} FPS",
+                StatusChip.ToolTip = string.Format("{0}: {1}   ·   {2}×{3}   ·   {4:0} FPS",
                     I18n.T("clients"), clients, width, height, fps);
             }));
         }
@@ -362,6 +385,7 @@ namespace LinkControl
             IdLabel.Text = I18n.T("id");
             IdValue.Text = FormatGroup(_deviceId, 3);
             PinLine.Text = I18n.T("pin") + ": " + FormatGroup(_pin, 3);
+            PinSaveBtn.Content = "OK";
             CopyText.Text = I18n.T("copy");
             MouseKbText.Text = I18n.T("mouseKb");
             ClipText.Text = I18n.T("clipboard");
@@ -426,10 +450,13 @@ namespace LinkControl
             PlanText.Text = I18n.T(pro ? "pro" : "free");
             PlanChip.Background = (Brush)FindResource(pro ? "GoodSoftBrush" : "AccentSoftBrush");
             PlanText.Foreground = (Brush)FindResource(pro ? "GoodBrush" : "Accent2Brush");
+            PlanChip.Cursor = _store.Packaged ? Cursors.Arrow : Cursors.Hand;
+            PlanChip.ToolTip = _store.Packaged ? null : "Dev Pro test mode";
             StoreBtn.Visibility = pro ? Visibility.Collapsed : Visibility.Visible;
             StoreBtn.Content = I18n.T("upgrade");
-            ProHint.Text = I18n.T("proHint");
-            DropHint.Text = pro ? I18n.T("dropHint") : string.Empty;
+            ProHint.Text = pro ? I18n.T("dropHint") : I18n.T("proHint");
+            PinEditPanel.Visibility = pro ? Visibility.Visible : Visibility.Collapsed;
+            if (PinEdit != null) PinEdit.Text = _pin;
             if (pro) SetupTray();
         }
 
@@ -437,6 +464,7 @@ namespace LinkControl
         {
             Dispatcher.BeginInvoke(new Action(delegate
             {
+                if (pro) ApplyPinForPlan();
                 UpdatePlan();
                 if (_active) StartAccessAsync(false);
             }));
@@ -456,11 +484,60 @@ namespace LinkControl
         {
             try
             {
-                Clipboard.SetText(_config.Site + "/?id=" + _deviceId);
+                Clipboard.SetText(InstantLink);
                 ShowToast(I18n.T("copied"));
                 SoundFx.Play("tap");
             }
             catch (Exception) { }
+        }
+
+        private void OnUrlClick(object sender, MouseButtonEventArgs e)
+        {
+            try { Process.Start(_config.Site); } catch (Exception) { }
+        }
+
+        private void OnPrivacyClick(object sender, MouseButtonEventArgs e)
+        {
+            try { Process.Start(_config.Site.TrimEnd('/') + "/privacy.html"); } catch (Exception) { }
+        }
+
+        private void OnPlanClick(object sender, MouseButtonEventArgs e)
+        {
+            if (_store.Packaged) return;
+            bool next = !_store.IsPro;
+            try
+            {
+                if (next) File.WriteAllText(DevProPath, "1");
+                else if (File.Exists(DevProPath)) File.Delete(DevProPath);
+            }
+            catch (Exception) { }
+            _store.SetPro(next);
+            ShowToast("Dev Pro: " + (next ? "ON" : "OFF"));
+        }
+
+        private void OnSavePinClick(object sender, RoutedEventArgs e)
+        {
+            if (!_store.IsPro) return;
+            string digits = OnlyDigits(PinEdit.Text);
+            if (digits.Length != 6)
+            {
+                ShowToast("PIN: 6 digits");
+                return;
+            }
+            _pin = digits;
+            _savedPin = digits;
+            SaveSettings();
+            RefreshQr();
+            ShowToast("PIN saved");
+            if (_active) StartAccessAsync(false);
+        }
+
+        private string InstantLink
+        {
+            get
+            {
+                return _config.Site.TrimEnd('/') + "/#id=" + _deviceId + "&pin=" + _pin;
+            }
         }
 
         /* ================= files ================= */
@@ -492,7 +569,15 @@ namespace LinkControl
             try
             {
                 _tray = new Forms.NotifyIcon();
-                _tray.Icon = System.Drawing.SystemIcons.Shield;
+                System.Drawing.Icon icon = null;
+                try
+                {
+                    icon = System.Drawing.Icon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule.FileName);
+                }
+                catch (Exception) { }
+                if (icon == null) icon = System.Drawing.SystemIcons.Application;
+                _trayIcon = icon;
+                _tray.Icon = icon;
                 _tray.Text = "Link Control";
                 _tray.Visible = true;
                 _tray.DoubleClick += delegate { RestoreWindow(); };
@@ -531,8 +616,8 @@ namespace LinkControl
 
         private void RefreshQr()
         {
-            string url = _config.Site + "/?id=" + _deviceId;
-            UrlText.Text = _config.Site.Replace("https://", "").Replace("http://", "");
+            string url = InstantLink;
+            UrlText.Text = _config.Site.Replace("https://", "").Replace("http://", "").TrimEnd('/');
             PinLine.Text = I18n.T("pin") + ": " + FormatGroup(_pin, 3);
             try
             {
@@ -669,6 +754,7 @@ namespace LinkControl
                     if (key == "lang") _lang = value;
                     else if (key == "theme") _dark = value != "light";
                     else if (key == "sound") _soundOn = value != "0";
+                    else if (key == "pin") _savedPin = value;
                 }
             }
             catch (Exception) { }
@@ -683,9 +769,21 @@ namespace LinkControl
                 File.WriteAllText(SettingsPath,
                     "lang=" + _lang + Environment.NewLine +
                     "theme=" + (_dark ? "dark" : "light") + Environment.NewLine +
-                    "sound=" + (_soundOn ? "1" : "0") + Environment.NewLine);
+                    "sound=" + (_soundOn ? "1" : "0") + Environment.NewLine +
+                    "pin=" + _pin + Environment.NewLine);
             }
             catch (Exception) { }
+        }
+
+        private static string OnlyDigits(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            System.Text.StringBuilder builder = new System.Text.StringBuilder(value.Length);
+            for (int i = 0; i < value.Length; i++)
+            {
+                if (value[i] >= '0' && value[i] <= '9') builder.Append(value[i]);
+            }
+            return builder.ToString();
         }
 
 #if LOCAL_CHECK
@@ -703,10 +801,12 @@ namespace LinkControl
         private TextBlock IdLabel;
         private TextBlock IdValue;
         private TextBlock PinLine;
+        private StackPanel PinEditPanel;
+        private TextBox PinEdit;
+        private Button PinSaveBtn;
         private TextBlock UrlText;
         private Button CopyBtn;
         private TextBlock CopyText;
-        private TextBlock SessionInfo;
         private TextBlock MouseKbText;
         private ToggleButton MouseToggle;
         private TextBlock ClipText;
@@ -714,7 +814,6 @@ namespace LinkControl
         private Button AccessBtn;
         private Border PlanChip;
         private TextBlock PlanText;
-        private TextBlock DropHint;
         private TextBlock ProHint;
         private Button StoreBtn;
         private TextBlock FooterSession;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Net;
 using System.Net.WebSockets;
@@ -377,7 +378,26 @@ namespace LinkControl.Core
             int nx = p[3] | (p[4] << 8);
             int ny = p[5] | (p[6] << 8);
             short wheel = (short)(p[7] | (p[8] << 8));
-            InputInjector.Mouse(p[1], p[2], nx, ny, wheel);
+
+            int ax = nx;
+            int ay = ny;
+
+            Rectangle bounds = _capture == null ? Rectangle.Empty : _capture.ActiveBounds;
+            if (bounds.Width > 0 && bounds.Height > 0)
+            {
+                int vx = Win32.GetSystemMetrics(Win32.SM_XVIRTUALSCREEN);
+                int vy = Win32.GetSystemMetrics(Win32.SM_YVIRTUALSCREEN);
+                int vw = Math.Max(1, Win32.GetSystemMetrics(Win32.SM_CXVIRTUALSCREEN));
+                int vh = Math.Max(1, Win32.GetSystemMetrics(Win32.SM_CYVIRTUALSCREEN));
+
+                int px = bounds.X + (int)((long)nx * bounds.Width / 65535);
+                int py = bounds.Y + (int)((long)ny * bounds.Height / 65535);
+
+                ax = (int)Math.Max(0, Math.Min(65535, (px - vx) * 65535L / vw));
+                ay = (int)Math.Max(0, Math.Min(65535, (py - vy) * 65535L / vh));
+            }
+
+            InputInjector.Mouse(p[1], p[2], ax, ay, wheel);
         }
 
         private void HandleKey(byte[] p)
@@ -520,7 +540,7 @@ namespace LinkControl.Core
                         List<Tile> sharp;
                         lock (_captureLock)
                         {
-                            sharp = _capture.Diff(sharpQuality, true);
+                            sharp = _capture.SharpTiles(sharpQuality);
                         }
                         if (sharp.Count > 0)
                         {
@@ -535,7 +555,12 @@ namespace LinkControl.Core
                         POINT point;
                         if (Win32.GetCursorPos(out point))
                         {
-                            Post(Proto.Cursor(point.X, point.Y, true));
+                            Rectangle bounds = _capture.ActiveBounds;
+                            int cx = point.X - bounds.X;
+                            int cy = point.Y - bounds.Y;
+                            cx = Math.Max(0, Math.Min(65535, cx));
+                            cy = Math.Max(0, Math.Min(65535, cy));
+                            Post(Proto.Cursor(cx, cy, true));
                         }
                     }
 
@@ -547,7 +572,7 @@ namespace LinkControl.Core
                         fpsAt = DateTime.UtcNow;
                     }
 
-                    await Task.Delay(33).ConfigureAwait(false);
+                    await Task.Delay(18).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
@@ -581,7 +606,7 @@ namespace LinkControl.Core
         private List<byte[]> BuildFrameChunks(List<Tile> tiles, bool reset, uint seq)
         {
             const int maxChunkBytes = 800000;
-            const int maxChunkTiles = 120;
+            const int maxChunkTiles = 60;
 
             List<byte[]> packets = new List<byte[]>();
             int index = 0;
