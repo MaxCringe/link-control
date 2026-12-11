@@ -146,6 +146,7 @@ namespace LinkControl.Core
         private DateTime _lastCursor;
         private DateTime _lastChange;
         private uint _seq;
+        private int _pumpGeneration;
 
         private FileStream _incoming;
         private string _incomingPath;
@@ -276,6 +277,7 @@ namespace LinkControl.Core
         {
             if (_lockUntil > DateTime.UtcNow) return;
             _authed = false;
+            Interlocked.Increment(ref _pumpGeneration);
             _failures = 0;
             _inflight = 0;
             _sharpSent = false;
@@ -455,11 +457,11 @@ namespace LinkControl.Core
 
         private void StartPump()
         {
-            if (_pump != null && !_pump.IsCompleted) return;
-            _pump = Task.Run(new Func<Task>(PumpAsync));
+            int generation = _pumpGeneration;
+            _pump = Task.Run(new Func<Task>(delegate { return PumpAsync(generation); }));
         }
 
-        private async Task PumpAsync()
+        private async Task PumpAsync(int generation)
         {
             Win32.SetThreadExecutionState(Win32.ES_CONTINUOUS | Win32.ES_DISPLAY_REQUIRED | Win32.ES_SYSTEM_REQUIRED);
             _lastChange = DateTime.UtcNow;
@@ -469,7 +471,7 @@ namespace LinkControl.Core
 
             try
             {
-                while (_running && _authed)
+                while (_running && _authed && generation == _pumpGeneration)
                 {
                     int inflight = Interlocked.CompareExchange(ref _inflight, 0, 0);
                     if (inflight >= 2)

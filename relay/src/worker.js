@@ -48,16 +48,17 @@ export class RelayRoom {
     server.serializeAttachment({ role });
 
     const peers = this.ctx.getWebSockets();
-    for (const peer of peers) {
-      if (peer === server) continue;
-      const peerRole = roleOf(peer);
-      if (role === "host" && peerRole === "host") {
-        try { peer.close(HOST_CLOSE_REPLACED, "replaced"); } catch (e) { /* gone */ }
-      } else if (role === "client" && peerRole === "client") {
-        const clients = peers.filter((p) => p !== server && roleOf(p) === "client");
-        if (clients.length > MAX_CLIENTS - 1) {
-          try { clients[0].close(HOST_CLOSE_ROOM_FULL, "room_full"); } catch (e) { /* gone */ }
+    if (role === "host") {
+      for (const peer of peers) {
+        if (peer !== server && roleOf(peer) === "host") {
+          try { peer.close(HOST_CLOSE_REPLACED, "replaced"); } catch (e) { /* gone */ }
         }
+      }
+    } else {
+      const clients = peers.filter((p) => p !== server && roleOf(p) === "client");
+      const excess = clients.length - (MAX_CLIENTS - 1);
+      for (let i = 0; i < excess; i++) {
+        try { clients[i].close(HOST_CLOSE_ROOM_FULL, "room_full"); } catch (e) { /* gone */ }
       }
     }
 
