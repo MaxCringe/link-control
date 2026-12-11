@@ -474,20 +474,19 @@ namespace LinkControl.Core
 
         private async Task PumpAsync(int generation)
         {
-            Win32.SetThreadExecutionState(Win32.ES_CONTINUOUS | Win32.ES_DISPLAY_REQUIRED | Win32.ES_SYSTEM_REQUIRED);
-            _lastChange = DateTime.UtcNow;
-            _sharpSent = false;
-            int frames = 0;
-            DateTime fpsAt = DateTime.UtcNow;
-
             try
             {
+                Win32.SetThreadExecutionState(Win32.ES_CONTINUOUS | Win32.ES_DISPLAY_REQUIRED | Win32.ES_SYSTEM_REQUIRED);
+                _lastChange = DateTime.UtcNow;
+                _sharpSent = false;
+                int frames = 0;
+                DateTime fpsAt = DateTime.UtcNow;
                 while (_running && _authed && generation == _pumpGeneration)
                 {
                     int inflight = Interlocked.CompareExchange(ref _inflight, 0, 0);
                     if (inflight >= 2)
                     {
-                        if ((DateTime.UtcNow - _lastSend).TotalMilliseconds > 600)
+                        if ((DateTime.UtcNow - _lastSend).TotalMilliseconds > 1500)
                         {
                             Interlocked.Exchange(ref _inflight, 0);
                         }
@@ -510,11 +509,7 @@ namespace LinkControl.Core
 
                     if (tiles.Count > 0)
                     {
-                        uint seq = ++_seq;
-                        byte[] payload = BuildFrameBytes(tiles, reset, seq, quality);
-                        await SendPlainAsync(payload).ConfigureAwait(false);
-                        Interlocked.Increment(ref _inflight);
-                        _lastSend = DateTime.UtcNow;
+                        await SendFrameAsync(tiles, reset, quality).ConfigureAwait(false);
                         _lastChange = DateTime.UtcNow;
                         _sharpSent = false;
                         frames++;
@@ -529,11 +524,7 @@ namespace LinkControl.Core
                         }
                         if (sharp.Count > 0)
                         {
-                            uint seq = ++_seq;
-                            byte[] payload = BuildFrameBytes(sharp, false, seq, sharpQuality);
-                            await SendPlainAsync(payload).ConfigureAwait(false);
-                            Interlocked.Increment(ref _inflight);
-                            _lastSend = DateTime.UtcNow;
+                            await SendFrameAsync(sharp, false, sharpQuality).ConfigureAwait(false);
                             _sharpSent = true;
                         }
                     }
@@ -561,7 +552,7 @@ namespace LinkControl.Core
             }
             catch (Exception ex)
             {
-                _sink.OnNote("pump: " + ex.Message);
+                _sink.OnNote("capture: " + ex.Message);
             }
             finally
             {
@@ -569,32 +560,60 @@ namespace LinkControl.Core
             }
         }
 
-        private byte[] BuildFrameBytes(List<Tile> tiles, bool reset, uint seq, int quality)
+        private async Task SendFrameAsync(List<Tile> tiles, bool reset, int quality)
         {
-            FramePacket frame = new FramePacket();
-            frame.Seq = seq;
-            frame.FullReset = reset;
-            frame.Width = _capture.Width;
-            frame.Height = _capture.Height;
-            frame.Tiles.AddRange(tiles);
-
-            byte[] payload = frame.Build();
-            if (payload.Length > 850000)
+            if (tiles == null || tiles.Count == 0) return;
+            uint seq = ++_seq;
+            List<byte[]> packets = BuildFrameChunks(tiles, reset, seq);
+            for (int i = 0; i < packets.Count; i++)
             {
-                // Keep every frame under the 1 MiB WebSocket message limit.
-                List<Tile> compact;
-                lock (_captureLock)
-                {
-                    compact = _capture.Diff(Math.Max(28, quality - 26), true);
-                }
-                if (compact.Count > 0)
-                {
-                    frame.Tiles.Clear();
-                    frame.Tiles.AddRange(compact);
-                    payload = frame.Build();
-                }
+                await SendPlainAsync(packets[i]).ConfigureAwait(false);
             }
-            return payload;
+            Interlocked.Increment(ref _inflight);
+            _lastSend = DateTime.UtcNow;
+        }
+
+        /// <summary>
+        /// One logical frame may need several 0x30 packets: Cloudflare caps a
+        /// WebSocket message at 1 MiB, so tiles are grouped by ~800 KB / 120 tiles.
+        /// Every packet keeps the same sequence number; bit1 marks "more chunks".
+        /// </summary>
+        private List<byte[]> BuildFrameChunks(List<Tile> tiles, bool reset, uint seq)
+        {
+            const int maxChunkBytes = 800000;
+            const int maxChunkTiles = 120;
+
+            List<byte[]> packets = new List<byte[]>();
+            int index = 0;
+            bool first = true;
+
+            while (index < tiles.Count)
+            {
+                List<Tile> chunk = new List<Tile>();
+                int bytes = 12;
+
+                while (index < tiles.Count && chunk.Count < maxChunkTiles)
+                {
+                    int add = 12 + tiles[index].Jpeg.Length;
+                    if (chunk.Count > 0 && bytes + add > maxChunkBytes) break;
+                    chunk.Add(tiles[index]);
+                    bytes += add;
+                    index++;
+                }
+
+                bool last = index >= tiles.Count;
+                FramePacket frame = new FramePacket();
+                frame.Seq = seq;
+                frame.FullReset = reset && first;
+                frame.MoreChunks = !last;
+                frame.Width = _capture.Width;
+                frame.Height = _capture.Height;
+                frame.Tiles.AddRange(chunk);
+                packets.Add(frame.Build());
+                first = false;
+            }
+
+            return packets;
         }
 
         private async Task SendPlainAsync(byte[] payload)

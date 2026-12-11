@@ -238,6 +238,7 @@
     ws: null, keys: null, authed: false, isPro: false, session: false, connecting: false,
     deviceId: '', pin: '', sw: 0, sh: 0, seq: 0, monCount: 1, activeMon: 0,
     zoom: 1, cursor: { x: 0, y: 0 }, frameChain: Promise.resolve(),
+    frameTimes: [], tileCount: 0, decodeErrors: 0,
     files: {}, clipText: '', crisp: false, lastMove: 0, lastWheel: 0,
     stage: 'idle', timers: [], localClose: false
   };
@@ -614,10 +615,41 @@
       var tw = dv.getUint16(o, true); o += 2;
       var th = dv.getUint16(o, true); o += 2;
       var len = dv.getUint32(o, true); o += 4;
+      if (o + len > p.length) break;
       tiles.push({ x: x, y: y, tw: tw, th: th, data: p.slice(o, o + len) });
       o += len;
     }
-    S.frameChain = S.frameChain.then(function () { return renderTiles(seq, flags, w, h, tiles); }).catch(function () { });
+    if (!w || !h || tiles.length === 0) return;
+    $('#stageHint').style.display = 'none';
+    S.frameChain = S.frameChain.then(function () {
+      return renderTiles(seq, flags, w, h, tiles);
+    }).catch(function () { });
+  }
+
+  function decodeJpeg(bytes) {
+    return new Promise(function (resolve, reject) {
+      var blob = new Blob([bytes], { type: 'image/jpeg' });
+      function viaImage() {
+        var url = URL.createObjectURL(blob);
+        var img = new Image();
+        img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('jpeg')); };
+        img.src = url;
+      }
+      if (typeof createImageBitmap === 'function') {
+        createImageBitmap(blob).then(resolve, function () { viaImage(); });
+      } else {
+        viaImage();
+      }
+    });
+  }
+
+  function markFrame() {
+    var now = Date.now();
+    S.frameTimes.push(now);
+    while (S.frameTimes.length > 0 && now - S.frameTimes[0] > 1000) S.frameTimes.shift();
+    var el = $('#stageFps');
+    if (el) el.textContent = 'E2E · ' + S.frameTimes.length + ' FPS';
   }
 
   function renderTiles(seq, flags, w, h, tiles) {
@@ -627,20 +659,32 @@
     if (flags & 1) {
       ctx.fillStyle = '#05070d';
       ctx.fillRect(0, 0, w, h);
-      $('#stageHint').style.display = 'none';
     }
+
     var chain = Promise.resolve();
     tiles.forEach(function (tile) {
       chain = chain.then(function () {
-        return createImageBitmap(new Blob([tile.data], { type: 'image/jpeg' }))
-          .then(function (bmp) { ctx.drawImage(bmp, tile.x, tile.y, tile.tw, tile.th); bmp.close(); })
-          .catch(function () { });
+        return decodeJpeg(tile.data).then(function (img) {
+          ctx.drawImage(img, tile.x, tile.y, tile.tw, tile.th);
+          if (img.close) img.close();
+          S.tileCount++;
+        }).catch(function () {
+          S.decodeErrors++;
+        });
       });
     });
+
+    var lastChunk = (flags & 2) === 0;
     return chain.then(function () {
       S.sw = w; S.sh = h; S.seq = seq;
-      sendEnvelope(pAck(seq));
-      $('#stageHint').style.display = 'none';
+      if (lastChunk) {
+        sendEnvelope(pAck(seq));
+        markFrame();
+      }
+      if (S.decodeErrors > 0 && S.tileCount === 0) {
+        var label = $('#stageFps');
+        if (label) label.textContent = 'E2E · decode error';
+      }
     });
   }
 

@@ -137,8 +137,8 @@ namespace LinkControl.Core
         [DllImport("gdi32.dll")]
         public static extern bool BitBlt(IntPtr dst, int x, int y, int width, int height, IntPtr src, int srcX, int srcY, int rop);
 
-        [DllImport("user32.dll")]
-        public static extern bool SetThreadExecutionState(uint flags);
+        [DllImport("kernel32.dll")]
+        public static extern uint SetThreadExecutionState(uint flags);
 
         [DllImport("user32.dll")]
         public static extern bool GetCursorPos(out POINT point);

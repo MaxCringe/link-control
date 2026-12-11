@@ -46,6 +46,7 @@ namespace LinkControl.Core
     {
         public uint Seq;
         public bool FullReset;
+        public bool MoreChunks;
         public int Width;
         public int Height;
         public readonly List<Tile> Tiles = new List<Tile>();
@@ -59,7 +60,7 @@ namespace LinkControl.Core
             int o = 0;
             buffer[o++] = Msg.FrameTiles;
             WriteU32(buffer, ref o, Seq);
-            buffer[o++] = (byte)(FullReset ? 1 : 0);
+            buffer[o++] = (byte)((FullReset ? 1 : 0) | (MoreChunks ? 2 : 0));
             WriteU16(buffer, ref o, Width);
             WriteU16(buffer, ref o, Height);
             WriteU16(buffer, ref o, Tiles.Count);
