@@ -1,0 +1,65 @@
+name: build-msix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "packaging/**"
+      - ".github/workflows/build-msix.yml"
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore packages
+        run: msbuild desktop/LinkControl.csproj /t:Restore /p:Configuration=Release /v:minimal
+
+      - name: Build desktop (net48, WPF)
+        run: msbuild desktop/LinkControl.csproj /p:Configuration=Release /p:Platform=AnyCPU /v:minimal
+
+      - name: Generate Store assets
+        shell: powershell
+        run: ./packaging/generate-assets.ps1 -OutDir ./packaging/Assets
+
+      - name: Build MSIX layout
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Get-ChildItem desktop/bin -Recurse -Filter LinkControl.exe | Select-Object -First 1
+          if (-not $exe) { throw "LinkControl.exe not found" }
+          $layout = Join-Path $PWD "packaging/layout"
+          if (Test-Path $layout) { Remove-Item $layout -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $layout | Out-Null
+          Copy-Item (Join-Path $exe.DirectoryName "*") $layout -Recurse -Force
+          Copy-Item "packaging/AppxManifest.xml" (Join-Path $layout "AppxManifest.xml") -Force
+          Copy-Item "packaging/Assets" (Join-Path $layout "Assets") -Recurse -Force
+          Get-ChildItem $layout | Select-Object Name
+
+      - name: Pack unsigned MSIX
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdkRoot = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\bin"
+          $makeappx = Get-ChildItem $sdkRoot -Recurse -Filter makeappx.exe |
+            Where-Object { $_.FullName -match "\\x64\\" } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $makeappx) { throw "makeappx.exe not found" }
+          & $makeappx.FullName pack /d "packaging/layout" /p "LinkControl.msix" /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx failed with $LASTEXITCODE" }
+          Get-Item "LinkControl.msix" | Select-Object FullName, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LinkControl-unsigned-msix
+          path: LinkControl.msix
+          if-no-files-found: error

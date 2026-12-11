@@ -1,0 +1,14 @@
+name = "link-control-relay"
+main = "src/worker.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# Durable Object namespace (one room per device id).
+[[durable_objects.bindings]]
+name = "RELAY_ROOM"
+class_name = "RelayRoom"
+
+# Free plan requires the SQLite-backed Durable Object class.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RelayRoom"]

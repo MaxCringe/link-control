@@ -1,0 +1,7 @@
+{
+  "appName": "Link Control",
+  "relay": "wss://link-control-relay.appleiiddd.workers.dev",
+  "site": "https://link-control.vercel.app",
+  "proPrice": "$1",
+  "version": "1.0.0"
+}

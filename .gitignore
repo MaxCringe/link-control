@@ -1,0 +1,26 @@
+# build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# node
+node_modules/
+
+# vercel local state / secrets
+.vercel/
+.env
+.env.local
+.env*.local
+
+# generated store assets and packages
+packaging/Assets/
+packaging/layout/
+*.msix
+*.appx
+*.cer
+
+# os
+.DS_Store
+Thumbs.db
