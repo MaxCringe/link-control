@@ -62,7 +62,8 @@ namespace LinkControl.Core
             }
 
             byte[] cipher;
-            using (ICryptoTransform enc = _aes.CreateEncryptor())
+            // The transmitted IV must be the one actually used for encryption.
+            using (ICryptoTransform enc = _aes.CreateEncryptor(_aes.Key, iv))
             {
                 cipher = enc.TransformFinalBlock(payload, 0, payload.Length);
             }

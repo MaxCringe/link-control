@@ -36,6 +36,7 @@ namespace LinkControl
         private string _lang = "ru";
         private IntPtr _hwnd;
         private DateTime _clipEcho = DateTime.MinValue;
+        private string _statusError;
 
         public MainWindow()
         {
@@ -108,6 +109,7 @@ namespace LinkControl
             }
 
             _active = true;
+            _statusError = null;
             UpdateStatus(false);
 
             if (_session != null)
@@ -127,6 +129,7 @@ namespace LinkControl
             }
             catch (Exception ex)
             {
+                _statusError = ex.Message;
                 ShowToast("Relay: " + ex.Message);
                 UpdateStatus(false);
                 ScheduleReconnect();
@@ -136,6 +139,7 @@ namespace LinkControl
         private void StopAccess()
         {
             _active = false;
+            _statusError = null;
             if (_session != null)
             {
                 _session.Stop();
@@ -177,7 +181,11 @@ namespace LinkControl
 
         public void OnLinkState(bool connected)
         {
-            Dispatcher.BeginInvoke(new Action(delegate { UpdateStatus(connected); }));
+            Dispatcher.BeginInvoke(new Action(delegate
+            {
+                if (connected) _statusError = null;
+                UpdateStatus(connected);
+            }));
         }
 
         public void OnAuthed(bool pro, int monitors)
@@ -194,6 +202,7 @@ namespace LinkControl
         {
             Dispatcher.BeginInvoke(new Action(delegate
             {
+                _statusError = "relay disconnected";
                 UpdateStatus(false);
                 ScheduleReconnect();
             }));
@@ -392,7 +401,7 @@ namespace LinkControl
             }
             else if (!online)
             {
-                text = I18n.T("starting");
+                text = string.IsNullOrEmpty(_statusError) ? I18n.T("starting") : Clip(_statusError, 46);
                 fg = (Brush)FindResource("Accent2Brush");
                 bg = (Brush)FindResource("AccentSoftBrush");
             }
@@ -598,6 +607,22 @@ namespace LinkControl
             return builder.ToString();
         }
 
+        private static bool IsDigits(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return false;
+            for (int i = 0; i < value.Length; i++)
+            {
+                if (value[i] < '0' || value[i] > '9') return false;
+            }
+            return true;
+        }
+
+        private static string Clip(string text, int max)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            return text.Length <= max ? text : text.Substring(0, max - 1) + "…";
+        }
+
         private static string LoadDeviceId()
         {
             string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LinkControl");
@@ -608,7 +633,7 @@ namespace LinkControl
                 if (File.Exists(path))
                 {
                     string stored = File.ReadAllText(path).Trim();
-                    if (stored.Length == 9) return stored;
+                    if (stored.Length == 9 && IsDigits(stored)) return stored;
                 }
             }
             catch (Exception) { }

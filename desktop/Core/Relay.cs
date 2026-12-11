@@ -155,10 +155,21 @@ namespace LinkControl.Core
         public HostSession(string relayBase, string pin, string deviceId, bool isPro, IHostSink sink)
         {
             _relayBase = relayBase;
-            _pin = pin;
-            _deviceId = deviceId;
+            _pin = OnlyDigits(pin);
+            _deviceId = OnlyDigits(deviceId);
             _isPro = isPro;
             _sink = sink;
+        }
+
+        private static string OnlyDigits(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            StringBuilder builder = new StringBuilder(value.Length);
+            for (int i = 0; i < value.Length; i++)
+            {
+                if (value[i] >= '0' && value[i] <= '9') builder.Append(value[i]);
+            }
+            return builder.ToString();
         }
 
         public bool IsAuthed { get { return _authed; } }

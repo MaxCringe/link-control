@@ -208,6 +208,23 @@
     }
   };
 
+  /* Stage-specific connection errors (merged into every language pack). */
+  var CONNECT_ERRORS = {
+    en: { errNet: 'Relay unreachable. Check your internet connection.', errHostOffline: 'PC is offline or the device ID is wrong.', errAuth: 'The PC rejected the session: wrong PIN.' },
+    ru: { errNet: 'Нет связи с ретранслятором. Проверьте интернет.', errHostOffline: 'ПК не в сети или ID устройства неверный.', errAuth: 'ПК отклонил сессию: неверный PIN.' },
+    uk: { errNet: 'Немає зв’язку з ретранслятором. Перевірте інтернет.', errHostOffline: 'ПК не в мережі або ID пристрою неправильний.', errAuth: 'ПК відхилив сесію: неправильний PIN.' },
+    es: { errNet: 'Sin conexión con el relé. Revisa tu internet.', errHostOffline: 'El PC está desconectado o el ID es incorrecto.', errAuth: 'El PC rechazó la sesión: PIN incorrecto.' },
+    de: { errNet: 'Relay nicht erreichbar. Internetverbindung prüfen.', errHostOffline: 'PC offline oder Geräte-ID falsch.', errAuth: 'PC hat die Sitzung abgelehnt: falscher PIN.' },
+    fr: { errNet: 'Relais injoignable. Vérifiez votre connexion.', errHostOffline: 'PC hors ligne ou ID incorrect.', errAuth: 'Le PC a refusé la session : PIN incorrect.' },
+    pt: { errNet: 'Relay inacessível. Verifique sua internet.', errHostOffline: 'PC offline ou ID incorreto.', errAuth: 'O PC recusou a sessão: PIN incorreto.' },
+    zh: { errNet: '无法连接中继服务器，请检查网络。', errHostOffline: '电脑离线或设备 ID 错误。', errAuth: '电脑拒绝了会话：PIN 错误。' },
+    ja: { errNet: 'リレーに接続できません。ネットワークを確認してください。', errHostOffline: 'PC がオフラインか、デバイス ID が違います。', errAuth: 'PC がセッションを拒否しました: PIN が違います。' },
+    pl: { errNet: 'Brak połączenia z przekaźnikiem. Sprawdź internet.', errHostOffline: 'PC offline lub błędny ID urządzenia.', errAuth: 'PC odrzucił sesję: błędny PIN.' }
+  };
+  Object.keys(CONNECT_ERRORS).forEach(function (code) {
+    if (I18N[code]) Object.assign(I18N[code], CONNECT_ERRORS[code]);
+  });
+
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -221,7 +238,8 @@
     ws: null, keys: null, authed: false, isPro: false, session: false, connecting: false,
     deviceId: '', pin: '', sw: 0, sh: 0, seq: 0, monCount: 1, activeMon: 0,
     zoom: 1, cursor: { x: 0, y: 0 }, frameChain: Promise.resolve(),
-    files: {}, clipText: '', crisp: false, lastMove: 0, lastWheel: 0, timer: 0
+    files: {}, clipText: '', crisp: false, lastMove: 0, lastWheel: 0,
+    stage: 'idle', timers: [], localClose: false
   };
 
   function t(k) {
@@ -412,6 +430,22 @@
 
   function resetError() { $('#loginError').hidden = true; }
 
+  function clearTimers() { S.timers.forEach(function (id) { clearTimeout(id); }); S.timers = []; }
+  function later(fn, ms) { var id = setTimeout(fn, ms); S.timers.push(id); return id; }
+
+  function abortConnect(msg) {
+    clearTimers();
+    S.localClose = true;
+    S.stage = 'idle';
+    S.connecting = false;
+    S.authed = false;
+    S.keys = null;
+    if (S.ws) { try { S.ws.close(); } catch (e) { } S.ws = null; }
+    $('#connectBtn').disabled = false;
+    setStatusPill('off');
+    fail(msg);
+  }
+
   function connect() {
     if (S.connecting || S.session) return;
     resetError();
@@ -421,20 +455,24 @@
     if (pin.length !== 6) return fail(t('errPin'));
 
     S.deviceId = id; S.pin = pin; S.connecting = true; S.keys = null; S.authed = false;
+    S.stage = 'connect'; S.localClose = false;
+    clearTimers();
     setStatusPill('busy');
     $('#connectBtn').disabled = true;
 
     var url = relayUrl() + '/ws/' + encodeURIComponent(id) + '?role=client';
     var ws;
-    try { ws = new WebSocket(url); } catch (e) { S.connecting = false; $('#connectBtn').disabled = false; return fail(t('errBad')); }
+    try { ws = new WebSocket(url); } catch (e) { S.connecting = false; $('#connectBtn').disabled = false; return fail(t('errNet')); }
     ws.binaryType = 'arraybuffer';
     S.ws = ws;
 
-    S.timer = setTimeout(function () {
-      if (!S.authed) { try { ws.close(); } catch (e) { } onClosed(t('errBad')); }
-    }, 14000);
+    later(function () { if (S.stage === 'connect') abortConnect(t('errNet')); }, 10000);
 
     ws.onopen = function () {
+      if (S.ws !== ws) return;
+      S.stage = 'hello';
+      clearTimers();
+      later(function () { if (S.stage === 'hello') abortConnect(t('errHostOffline')); }, 7000);
       var nonce = crypto.getRandomValues(new Uint8Array(16));
       var b = new Uint8Array(17);
       b[0] = 0x02; b.set(nonce, 1);
@@ -444,7 +482,13 @@
       if (typeof ev.data === 'string') return;
       handleBinary(new Uint8Array(ev.data));
     };
-    ws.onclose = function () { onClosed(S.session ? t('errHost') : t('errBad')); };
+    ws.onclose = function () {
+      if (S.ws !== ws) return;
+      if (S.localClose) { S.localClose = false; return; }
+      if (S.stage === 'session') { onClosed(t('errHost')); return; }
+      var msg = S.stage === 'auth' ? t('errAuth') : S.stage === 'hello' ? t('errHostOffline') : t('errNet');
+      onClosed(msg);
+    };
     ws.onerror = function () { };
   }
 
@@ -452,6 +496,9 @@
     var type = buf[0];
     if (type === 0x01) {
       var salt = buf.slice(1, 17);
+      S.stage = 'auth';
+      clearTimers();
+      later(function () { if (S.stage === 'auth') abortConnect(t('errAuth')); }, 9000);
       deriveKeys(S.pin, S.deviceId, salt).then(function (keys) {
         S.keys = keys;
         return sendEnvelope(pAuth());
@@ -459,12 +506,7 @@
       return;
     }
     if (type === 0x03) {
-      clearTimeout(S.timer);
-      fail(t('errLock'));
-      try { S.ws.close(); } catch (e) { }
-      S.connecting = false; S.authed = false;
-      $('#connectBtn').disabled = false;
-      setStatusPill('off');
+      abortConnect(t('errLock'));
       return;
     }
     if (type === 0x10) {
@@ -499,7 +541,8 @@
   }
 
   function onAuthOk(dv, p) {
-    clearTimeout(S.timer);
+    clearTimers();
+    S.stage = 'session';
     S.connecting = false;
     S.session = true;
     S.authed = true;
@@ -531,7 +574,8 @@
   }
 
   function onClosed(msg) {
-    clearTimeout(S.timer);
+    clearTimers();
+    S.stage = 'idle';
     var was = S.session;
     S.session = false; S.connecting = false; S.authed = false; S.keys = null;
     S.ws = null; S.seq = 0; S.frameChain = Promise.resolve();
@@ -545,6 +589,8 @@
   }
 
   function stopSession() {
+    clearTimers();
+    S.localClose = true;
     if (S.ws) { try { S.ws.close(1000, 'bye'); } catch (e) { } }
     S.ws = null;
     onClosed('');
