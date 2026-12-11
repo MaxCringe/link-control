@@ -82,6 +82,7 @@ button,input,select{font-family:inherit}
 .chip.off{background:rgba(255,93,108,.1); border-color:rgba(255,93,108,.3); color:#ffb3ba}
 .chip.off .dot{background:var(--bad); box-shadow:0 0 0 3px rgba(255,93,108,.16)}
 body:not(.in-session) #statusChip{display:none}
+body.in-session .topbar{display:none}
 .tag{padding:3px 7px; border-radius:999px; font-size:9.5px; font-weight:800; letter-spacing:.4px; text-transform:uppercase;
   color:var(--muted); border:1px solid var(--stroke); background:rgba(255,255,255,.05)}
 .tag.pro{color:#ffd98a; border-color:rgba(255,176,32,.45); background:rgba(255,176,32,.12)}
